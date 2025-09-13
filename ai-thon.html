@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Wellness Monitor</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: Arial, sans-serif; background: #eff4f8; margin: 0; background-image:url(https://plus.unsplash.com/premium_photo-1670426502067-99395cc491c2?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8eWVsbG93JTIwYmFja2dyb3VuZHxlbnwwfHwwfHx8MA%3D%3D) ;}
+        header { background:rgb(2, 0, 12); color: #fff; padding: 20px 10px; text-align: center; }
+        .container { max-width: 480px; margin: 30px auto; background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 0 20px #bbb; }
+        h1, h2 { margin-top: 0; }
+        .emojis { margin: 20px 0; display: flex; justify-content: space-around; }
+        .emoji-btn { font-size: 2rem; background: #f4f7fa; border: none; cursor: pointer; border-radius: 50%; width: 50px; height: 50px; transition: background 0.2s; }
+        .emoji-btn.selected, .emoji-btn:hover { background: #b8d6f9; }
+        .comment-box { width: 100%; margin-top: 10px; padding: 8px; font-size: 1rem; border: 1px solid #ccc; border-radius: 5px; }
+        .submit-btn { margin: 15px 0 10px; background: #3572b0; color: #fff; border: none; padding: 10px 20px; border-radius: 5px; font-size: 1rem; cursor: pointer; }
+        .submit-btn:disabled { background: #aaa; }
+        .log { margin: 25px 0 10px; }
+        .log-entry { padding: 8px; margin-bottom: 8px; border-left: 6px solid #3572b0; background: #f7fafc; border-radius: 6px; font-size: 1rem; }
+        .resources { margin: 30px 0 10px; }
+        .resources a { color: #3572b0; text-decoration: underline; font-size: 1rem; display: block; margin: 8px 0; }
+        .msg { margin-top: 10px; font-weight: bold; color: #317256;}
+        #me{
+            color: rgb(2, 79, 53);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <u><h1>STUDENT WELLNESS MONITOR</h1></u>
+        <p>DAILY MOOD CHECK-IN FOR MENTAL WELLNESS</p>
+    </header>
+    <div class="container">
+        <h2>How are you feeling today?</h2>
+        <div class="emojis" id="emojis">
+            <button class="emoji-btn" data-mood="Happy" title="Happy">&#128516;</button>
+            <button class="emoji-btn" data-mood="OK" title="OK">&#128528;</button>
+            <button class="emoji-btn" data-mood="Sad" title="Sad">&#128577;</button>
+            <button class="emoji-btn" data-mood="Stressed" title="Stressed">&#128534;</button>
+            <button class="emoji-btn" data-mood="Angry" title="Angry">&#128545;</button>
+        </div>
+        <input class="comment-box" id="comment" placeholder="Add a comment (optional)">
+        <button class="submit-btn" id="submit" disabled>Check In</button>
+        <div class="msg" id="msg"></div>
+
+        <h2>Check-in Log</h2>
+        <div class="log" id="log"></div>
+
+        <h2>Mental Health Resources</h2>
+        <div class="resources">
+            <a href="https://www.mindcharity.org.uk/" target="_blank" id="me">MENTAL HEALTH SUPPORT</a>
+            <a href="https://www.studentwellbeing.com/" target="_blank" id="me" >STUDENT WELLBEING UK</a>
+            <a href="https://www.headspace.com/" target="_blank" id="me">MEDITATION</a>
+            <a href="https://www.betterhelp.com/" target="_blank" id="me">ONLINE COUNSELLING</a>
+        </div>
+    </div>
+
+    <script>
+        // Utility to get today's date string
+        function getToday() {
+            const d = new Date();
+            return d.toISOString().slice(0, 10);
+        }
+
+        // Load log from localStorage
+        function loadLog() {
+            let log = JSON.parse(localStorage.getItem('moodLog') || '[]');
+            return log;
+        }
+
+        function saveLog(log) {
+            localStorage.setItem('moodLog', JSON.stringify(log));
+        }
+
+        function renderLog() {
+            const logDiv = document.getElementById('log');
+            const log = loadLog().slice(-15).reverse(); // Last 15 entries
+            logDiv.innerHTML = log.length
+                ? log.map(e => (
+                    `<div class="log-entry">
+                        <span title="Date">${e.date}</span>
+                        &nbsp;
+                        <span title="Mood"><b>${e.mood}</b></span>
+                        &nbsp;
+                        <span title="Note">${e.comment ? '- ' + e.comment : ''}</span>
+                    </div>`
+                )).join("")
+                : `<div class="log-entry">No check-ins yet. Start today!</div>`;
+        }
+
+        let selectedMood = "";
+        document.querySelectorAll('.emoji-btn').forEach(btn => {
+            btn.onclick = function () {
+                document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                selectedMood = btn.dataset.mood;
+                document.getElementById('submit').disabled = false;
+                document.getElementById('msg').textContent = "";
+            };
+        });
+
+        document.getElementById('submit').onclick = function () {
+            if (!selectedMood) return;
+            const comment = document.getElementById('comment').value;
+            const today = getToday();
+            let log = loadLog(); // Load previous log
+
+            // Only one check-in per day
+            if (log.length && log.some(e => e.date === today)) {
+                document.getElementById('msg').textContent = "Today's check-in already saved!";
+                return;
+            }
+
+            log.push({date: today, mood: selectedMood, comment: comment});
+            saveLog(log);
+            document.getElementById('msg').textContent = "Check-in saved! Take care.";
+            // Reset UI
+            document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
+            selectedMood = "";
+            document.getElementById('submit').disabled = true;
+            document.getElementById('comment').value = "";
+
+            renderLog();
+        };
+
+        // Initial render
+        renderLog();
+    </script>
+</body>
+</html>
